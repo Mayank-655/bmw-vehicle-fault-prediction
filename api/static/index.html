@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BMW Vehicle Fault Prediction Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .form-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .result-section {
+            margin-top: 30px;
+            padding: 30px;
+            border-radius: 10px;
+            display: none;
+        }
+        
+        .result-section.show {
+            display: block;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .prediction-card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .fault-type {
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .fault-type.no-fault {
+            color: #28a745;
+        }
+        
+        .fault-type.fault {
+            color: #dc3545;
+        }
+        
+        .probability-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+        
+        .probability-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #ffc107, #dc3545);
+            transition: width 0.5s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .recommendations {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+        
+        .recommendations h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .recommendations ul {
+            list-style: none;
+        }
+        
+        .recommendations li {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .error.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚗 BMW Vehicle Fault Prediction</h1>
+            <p>Real-time fault detection using machine learning</p>
+        </div>
+        
+        <div class="content">
+            <div class="form-section">
+                <h2 style="margin-bottom: 20px;">Vehicle Sensor Data</h2>
+                <form id="predictionForm">
+                    <div class="grid">
+                        <div class="form-group">
+                            <label for="vehicle_id">Vehicle ID (Optional)</label>
+                            <input type="text" id="vehicle_id" placeholder="BMW_000001">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="engine_temperature">Engine Temperature (°C)</label>
+                            <input type="number" id="engine_temperature" step="0.1" min="0" max="150" value="92.5" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="engine_rpm">Engine RPM</label>
+                            <input type="number" id="engine_rpm" step="1" min="0" max="8000" value="2100" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="oil_pressure">Oil Pressure (bar)</label>
+                            <input type="number" id="oil_pressure" step="0.1" min="0" max="10" value="4.2" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="battery_voltage">Battery Voltage (V)</label>
+                            <input type="number" id="battery_voltage" step="0.1" min="10" max="14" value="12.6" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="battery_health">Battery Health (%)</label>
+                            <input type="number" id="battery_health" step="1" min="0" max="100" value="85" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="brake_pressure">Brake Pressure (bar)</label>
+                            <input type="number" id="brake_pressure" step="0.1" min="0" max="100" value="50" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="transmission_temperature">Transmission Temp (°C)</label>
+                            <input type="number" id="transmission_temperature" step="0.1" min="0" max="150" value="82" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="vehicle_speed">Vehicle Speed (km/h)</label>
+                            <input type="number" id="vehicle_speed" step="1" min="0" max="300" value="65" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="acceleration">Acceleration (m/s²)</label>
+                            <input type="number" id="acceleration" step="0.1" min="-5" max="5" value="0.2" required>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center; margin-top: 30px;">
+                        <button type="submit">🔍 Predict Fault</button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 15px;">Analyzing vehicle data...</p>
+            </div>
+            
+            <div class="error" id="error"></div>
+            
+            <div class="result-section" id="resultSection">
+                <div class="prediction-card">
+                    <h2>Prediction Result</h2>
+                    <div id="faultType" class="fault-type"></div>
+                    <div class="probability-bar">
+                        <div class="probability-fill" id="probabilityFill"></div>
+                    </div>
+                    <p><strong>Confidence:</strong> <span id="confidence"></span></p>
+                    <p><strong>Model Used:</strong> <span id="modelUsed"></span></p>
+                    <p><strong>Timestamp:</strong> <span id="timestamp"></span></p>
+                </div>
+                
+                <div class="recommendations">
+                    <h3>💡 Recommendations</h3>
+                    <ul id="recommendations"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const form = document.getElementById('predictionForm');
+        const loading = document.getElementById('loading');
+        const error = document.getElementById('error');
+        const resultSection = document.getElementById('resultSection');
+        
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Hide previous results
+            resultSection.classList.remove('show');
+            error.classList.remove('show');
+            loading.classList.add('show');
+            
+            // Get form data
+            const data = {
+                vehicle_id: document.getElementById('vehicle_id').value || null,
+                engine_temperature: parseFloat(document.getElementById('engine_temperature').value),
+                engine_rpm: parseFloat(document.getElementById('engine_rpm').value),
+                oil_pressure: parseFloat(document.getElementById('oil_pressure').value),
+                battery_voltage: parseFloat(document.getElementById('battery_voltage').value),
+                battery_health: parseFloat(document.getElementById('battery_health').value),
+                brake_pressure: parseFloat(document.getElementById('brake_pressure').value),
+                transmission_temperature: parseFloat(document.getElementById('transmission_temperature').value),
+                vehicle_speed: parseFloat(document.getElementById('vehicle_speed').value),
+                acceleration: parseFloat(document.getElementById('acceleration').value)
+            };
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                
+                // Display results
+                displayResults(result);
+                
+            } catch (err) {
+                error.textContent = `Error: ${err.message}`;
+                error.classList.add('show');
+            } finally {
+                loading.classList.remove('show');
+            }
+        });
+        
+        function displayResults(result) {
+            const faultTypeEl = document.getElementById('faultType');
+            const probabilityFill = document.getElementById('probabilityFill');
+            const confidence = document.getElementById('confidence');
+            const modelUsed = document.getElementById('modelUsed');
+            const timestamp = document.getElementById('timestamp');
+            const recommendations = document.getElementById('recommendations');
+            
+            // Fault type
+            faultTypeEl.textContent = `Fault Type: ${result.fault_prediction}`;
+            faultTypeEl.className = 'fault-type ' + 
+                (result.fault_prediction === 'no_fault' ? 'no-fault' : 'fault');
+            
+            // Probability bar
+            const probability = result.fault_probability * 100;
+            probabilityFill.style.width = `${probability}%`;
+            probabilityFill.textContent = `${probability.toFixed(1)}%`;
+            
+            // Other info
+            confidence.textContent = result.confidence;
+            modelUsed.textContent = result.model_used;
+            timestamp.textContent = new Date(result.timestamp).toLocaleString();
+            
+            // Recommendations
+            recommendations.innerHTML = '';
+            result.recommendations.forEach(rec => {
+                const li = document.createElement('li');
+                li.textContent = rec;
+                recommendations.appendChild(li);
+            });
+            
+            // Show results
+            resultSection.classList.add('show');
+        }
+    </script>
+</body>
+</html>
+
